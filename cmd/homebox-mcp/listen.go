@@ -8,6 +8,8 @@ import (
 	"net"
 	"net/http"
 	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // requireLoopback refuses a listen address that is not loopback.
@@ -37,6 +39,18 @@ func requireLoopback(addr string) error {
 	return fmt.Errorf("--addr %q is not a loopback address: the MCP endpoint has no authentication of its own "+
 		"(the resource-proxy sidecar in front of it checks every caller). Bind 127.0.0.1, or set "+
 		"--allow-non-loopback (ALLOW_NON_LOOPBACK=true) if the network around it does the isolation", addr)
+}
+
+// streamableHandler serves s over streamable HTTP without sessions.
+//
+// Stateless on purpose: a session held in this process dies with it, and a
+// client that gets "session not found" after a restart or a rollout may give
+// up on the server until a person reconnects it. Every tool here is one
+// request and one answer, so there is nothing for a session to hold.
+func streamableHandler(s *mcp.Server) http.Handler {
+	return mcp.NewStreamableHTTPHandler(
+		func(*http.Request) *mcp.Server { return s },
+		&mcp.StreamableHTTPOptions{Stateless: true})
 }
 
 // mcpMux is the MCP listener's whole handler: /mcp and below, nothing else.

@@ -32,7 +32,6 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"net/url"
 	"os"
 	"os/signal"
@@ -209,11 +208,8 @@ func run(ctx context.Context, c *cli.Command) error {
 
 	s := server.New(client, version, server.WithUploads(uploads))
 
-	mcpHandler := mcp.NewStreamableHTTPHandler(
-		func(*http.Request) *mcp.Server { return s }, nil)
-
 	listeners := []listener{
-		{name: "mcp", addr: c.String("addr"), handler: mcpMux(mcpHandler)},
+		{name: "mcp", addr: c.String("addr"), handler: mcpMux(streamableHandler(s))},
 		// The signed upload link is reachable WITHOUT a bearer token on
 		// purpose: the caller is a curl in a shell, and the link is the
 		// credential. It has a listener of its own so the gateway can send it
