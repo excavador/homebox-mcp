@@ -186,7 +186,7 @@ func run(ctx context.Context, c *cli.Command) error {
 		"user", name, "email", email, "group", group, "version", version)
 
 	if c.String("transport") == "stdio" {
-		return server.New(client, version).Run(ctx, &mcp.StdioTransport{})
+		return server.New(client, version, server.WithLogger(log)).Run(ctx, &mcp.StdioTransport{})
 	}
 
 	// Upload links are signed with a key derived from the HomeBox API key, so
@@ -206,7 +206,7 @@ func run(ctx context.Context, c *cli.Command) error {
 		return err
 	}
 
-	s := server.New(client, version, server.WithUploads(uploads))
+	s := server.New(client, version, server.WithUploads(uploads), server.WithLogger(log))
 
 	listeners := []listener{
 		{name: "mcp", addr: c.String("addr"), handler: mcpMux(streamableHandler(s))},

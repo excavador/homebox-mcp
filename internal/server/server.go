@@ -24,6 +24,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -74,7 +75,13 @@ type createArgs struct {
 // Option adjusts what New registers.
 type Option func(*config)
 
-type config struct{ uploads *Uploader }
+type config struct {
+	uploads *Uploader
+	log     *slog.Logger
+}
+
+// WithLogger says where a panic of a tool is logged; without it, slog.Default.
+func WithLogger(log *slog.Logger) Option { return func(c *config) { c.log = log } }
 
 // WithUploads adds homebox_prepare_attachment_upload, which hands out links
 // the caller PUTs a local file to. Only the http transport can serve them, so
@@ -83,12 +90,13 @@ func WithUploads(u *Uploader) Option { return func(c *config) { c.uploads = u } 
 
 // New builds the MCP server and registers every tool.
 func New(c *homebox.Client, version string, opts ...Option) *mcp.Server {
-	var cfg config
+	cfg := config{log: slog.Default()}
 	for _, o := range opts {
 		o(&cfg)
 	}
 
 	s := mcp.NewServer(&mcp.Implementation{Name: "homebox", Version: version}, nil)
+	s.AddReceivingMiddleware(recovered(cfg.log))
 
 	addEntities(s, c)
 	addTags(s, c)
