@@ -3,6 +3,14 @@
 Release notes for each tag are also generated from the commit messages and
 published on GitHub; this file is the hand-written summary.
 
+## Unreleased
+
+### Fixed
+
+- A panic in a tool ended the whole process. Now that one call fails, the
+  others go on, and the log has the tool, the kind of the panic and the stack,
+  never its value.
+
 ## 0.9.0 - unreleased
 
 The server and its chart now run behind the sluis `resource-proxy` sidecar. The
